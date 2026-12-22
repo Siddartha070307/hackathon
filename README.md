@@ -65,3 +65,9 @@ npm run dev
 ```
 
 Open `http://localhost:5173` in your browser.
+
+## Troubleshooting
+
+- **Missing `.env`:** Copy `.env.example` to `.env` in both `backend/` and `frontend/`. Without `frontend/.env`, the UI reports `Missing VITE_API_URL in frontend/.env`. Without `backend/.env`, `MOCK_MODE` defaults to `false` and LLM calls fail unless provider variables are set.
+- **CORS errors:** Open the frontend at `http://localhost:5173` or `http://127.0.0.1:5173`. Other origins are blocked by `CORSMiddleware` in `backend/main.py`.
+- **Invalid API keys:** If `MOCK_MODE=false` and a provider returns `401`/`403`, verify `PRIMARY_API_KEY` and `FALLBACK_API_KEY` in `backend/.env` (and ensure `PRIMARY_API_URL` / `FALLBACK_API_URL` match your provider). Restart `uvicorn` after editing `.env`.

@@ -1,6 +1,7 @@
 import json
 import os
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import ValidationError
@@ -53,6 +54,10 @@ async def _call_provider(provider: ProviderConfig, text: str, timeout: float) ->
     if not provider.api_url or not provider.api_key or not provider.model:
         raise LLMError("Provider URL, API key, or model is not configured")
 
+    parsed_url = urlparse(provider.api_url)
+    if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+        raise LLMError("Malformed provider API URL")
+
     headers = {
         "Authorization": f"Bearer {provider.api_key}",
         "Content-Type": "application/json",
@@ -76,14 +81,20 @@ async def _call_provider(provider: ProviderConfig, text: str, timeout: float) ->
         raise LLMError(f"Timed out after {timeout}s") from exc
     except httpx.HTTPStatusError as exc:
         raise LLMError(f"HTTP {exc.response.status_code}") from exc
-    except (httpx.RequestError, ValueError) as exc:
+    except (httpx.RequestError, httpx.InvalidURL, ValueError) as exc:
         raise LLMError(f"Request failed: {exc}") from exc
 
     try:
+        if not isinstance(body, dict):
+            raise LLMError("Empty or invalid LLM response body")
         content = body["choices"][0]["message"]["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise LLMError("Empty LLM response")
         parsed = json.loads(_strip_code_fences(content))
         return LLMOutput.model_validate(parsed)
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError, ValidationError) as exc:
+    except LLMError:
+        raise
+    except (KeyError, IndexError, TypeError, AttributeError, json.JSONDecodeError, ValidationError) as exc:
         raise LLMError(f"Invalid LLM JSON output: {exc}") from exc
 
 

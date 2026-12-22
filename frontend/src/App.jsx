@@ -21,11 +21,16 @@ export default function App() {
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/analyze`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
+      let response;
+      try {
+        response = await fetch(`${API_URL}/analyze`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+      } catch {
+        throw new Error("Cannot reach the backend. Is it running?");
+      }
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
