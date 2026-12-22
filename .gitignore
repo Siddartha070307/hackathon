@@ -1,0 +1,13 @@
+# Environment files
+.env
+**/.env
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node / Vite
+node_modules/
+frontend/dist/
